@@ -1,0 +1,33 @@
+# Dependencias (NUNCA subir node_modules)
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Variables de entorno (NUNCA subir .env)
+.env
+.env.local
+.env.*.local
+.env.development
+.env.production
+.env.test
+!.env.example
+
+# Compilación y cobertura
+dist/
+build/
+coverage/
+
+# Logs y datos generados en ejecución
+logs/
+*.log
+data/
+
+# Archivos del sistema operativo y editores
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+*.swo
