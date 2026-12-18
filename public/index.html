@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Base Científica — Catálogo de Exploración Planetaria</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="topbar-brand">
+        <div class="brand-badge" aria-hidden="true">EP</div>
+        <div>
+          <h1>Base Científica de Exploración Planetaria</h1>
+          <p class="subtitle">
+            Catálogo de Muestras Geológicas y Anomalías Biológicas
+          </p>
+        </div>
+      </div>
+
+      <nav class="topbar-actions" aria-label="Accesos rápidos de API">
+        <div class="protocol-switch" role="group" aria-label="Seleccionar protocolo de API">
+          <button
+            type="button"
+            id="btn-mode-rest"
+            class="switch-btn active"
+            aria-pressed="true"
+          >
+            REST API
+          </button>
+          <button
+            type="button"
+            id="btn-mode-graphql"
+            class="switch-btn"
+            aria-pressed="false"
+          >
+            GraphQL API
+          </button>
+        </div>
+
+        <a href="/api-docs" target="_blank" rel="noopener noreferrer" class="btn btn-outline">
+          Swagger UI
+        </a>
+        <a href="/graphql" target="_blank" rel="noopener noreferrer" class="btn btn-outline">
+          GraphQL Sandbox
+        </a>
+        <button type="button" id="btn-new-sample" class="btn btn-primary">
+          + Nueva Muestra
+        </button>
+      </nav>
+    </header>
+
+    <main class="container">
+      <section class="stats-grid" aria-label="Resumen del catálogo">
+        <article class="stat-card">
+          <span class="stat-label">Total de muestras</span>
+          <strong id="stat-total" class="stat-value">0</strong>
+        </article>
+        <article class="stat-card">
+          <span class="stat-label">En Cuarentena</span>
+          <strong id="stat-quarantined" class="stat-value accent-amber">0</strong>
+        </article>
+        <article class="stat-card">
+          <span class="stat-label">En Escaneo</span>
+          <strong id="stat-scanning" class="stat-value accent-cyan">0</strong>
+        </article>
+        <article class="stat-card">
+          <span class="stat-label">Catalogadas</span>
+          <strong id="stat-cataloged" class="stat-value accent-green">0</strong>
+        </article>
+      </section>
+
+      <section class="filters-bar" aria-label="Filtros de búsqueda">
+        <div class="filter-field">
+          <label for="filter-search">Buscar</label>
+          <input
+            type="search"
+            id="filter-search"
+            placeholder="Título o descripción..."
+            maxlength="100"
+          />
+        </div>
+        <div class="filter-field">
+          <label for="filter-status">Estado</label>
+          <select id="filter-status">
+            <option value="">Todos los estados</option>
+            <option value="Quarantined">Quarantined</option>
+            <option value="Scanning">Scanning</option>
+            <option value="Cataloged">Cataloged</option>
+            <option value="Decommissioned">Decommissioned</option>
+          </select>
+        </div>
+        <div class="filter-field">
+          <label for="filter-sector">Sector / Bioma</label>
+          <select id="filter-sector">
+            <option value="">Todos los sectores</option>
+            <option value="Cráter Norte">Cráter Norte</option>
+            <option value="Subsuelo Alpha">Subsuelo Alpha</option>
+            <option value="Zona Abisal">Zona Abisal</option>
+          </select>
+        </div>
+        <div class="filter-field">
+          <label for="filter-property">Propiedad</label>
+          <select id="filter-property">
+            <option value="">Todas las propiedades</option>
+            <option value="Radioactive">Radioactive</option>
+            <option value="Organic">Organic</option>
+            <option value="Crystalline">Crystalline</option>
+            <option value="Volatile">Volatile</option>
+          </select>
+        </div>
+        <div class="filter-actions">
+          <button type="button" id="btn-apply-filters" class="btn btn-secondary">
+            Filtrar
+          </button>
+          <button type="button" id="btn-reset-filters" class="btn btn-ghost">
+            Limpiar
+          </button>
+        </div>
+      </section>
+
+      <section aria-label="Listado de muestras">
+        <div id="samples-grid" class="samples-grid"></div>
+        <div id="empty-state" class="empty-state hidden">
+          No se encontraron muestras con los filtros seleccionados.
+        </div>
+      </section>
+
+      <section class="inspector-panel" aria-label="Monitor de peticiones API">
+        <div class="inspector-header">
+          <h2>Monitor de Tráfico API (<span id="inspector-protocol">REST</span>)</h2>
+          <span id="inspector-meta" class="inspector-meta">Sin peticiones recientes</span>
+        </div>
+        <pre id="inspector-output" class="inspector-output">Esperando actividad...</pre>
+      </section>
+    </main>
+
+    <!-- Modal de Creación / Edición -->
+    <div id="sample-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h2 id="modal-title">Nueva Muestra Planetaria</h2>
+          <button type="button" id="btn-close-modal" class="btn-icon" aria-label="Cerrar modal">
+            &times;
+          </button>
+        </div>
+
+        <form id="sample-form" novalidate>
+          <input type="hidden" id="field-id" />
+
+          <div class="form-group">
+            <label for="field-title">Título *</label>
+            <input
+              type="text"
+              id="field-title"
+              required
+              minlength="3"
+              maxlength="120"
+              placeholder="Ej. Cristal de Basalto Luminiscente"
+            />
+          </div>
+
+          <div class="form-group">
+            <label for="field-description">Descripción *</label>
+            <textarea
+              id="field-description"
+              rows="3"
+              required
+              minlength="5"
+              maxlength="1000"
+              placeholder="Describe las características geológicas o biológicas observadas..."
+            ></textarea>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="field-status">Estado actual *</label>
+              <select id="field-status" required>
+                <option value="Quarantined">Quarantined</option>
+                <option value="Scanning">Scanning</option>
+                <option value="Cataloged">Cataloged</option>
+                <option value="Decommissioned">Decommissioned</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="field-sector">Sector / Bioma *</label>
+              <select id="field-sector" required>
+                <option value="Cráter Norte">Cráter Norte</option>
+                <option value="Subsuelo Alpha">Subsuelo Alpha</option>
+                <option value="Zona Abisal">Zona Abisal</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="field-date">Fecha de recolección *</label>
+            <input type="datetime-local" id="field-date" required />
+          </div>
+
+          <fieldset class="form-group">
+            <legend>Propiedades detectadas * (selecciona al menos una)</legend>
+            <div class="checkbox-grid">
+              <label class="checkbox-pill">
+                <input type="checkbox" name="properties" value="Radioactive" />
+                <span>Radioactive</span>
+              </label>
+              <label class="checkbox-pill">
+                <input type="checkbox" name="properties" value="Organic" />
+                <span>Organic</span>
+              </label>
+              <label class="checkbox-pill">
+                <input type="checkbox" name="properties" value="Crystalline" />
+                <span>Crystalline</span>
+              </label>
+              <label class="checkbox-pill">
+                <input type="checkbox" name="properties" value="Volatile" />
+                <span>Volatile</span>
+              </label>
+            </div>
+          </fieldset>
+
+          <p id="form-error" class="form-error hidden" role="alert"></p>
+
+          <div class="modal-footer">
+            <button type="button" id="btn-cancel-modal" class="btn btn-ghost">
+              Cancelar
+            </button>
+            <button type="submit" id="btn-submit-sample" class="btn btn-primary">
+              Guardar Muestra
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Modal de Confirmación de Eliminación -->
+    <div id="delete-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="delete-modal-title">
+      <div class="modal-card modal-small">
+        <div class="modal-header">
+          <h2 id="delete-modal-title">Confirmar eliminación</h2>
+          <button type="button" id="btn-close-delete" class="btn-icon" aria-label="Cerrar confirmación">
+            &times;
+          </button>
+        </div>
+        <p id="delete-modal-message" class="delete-message"></p>
+        <div class="modal-footer">
+          <button type="button" id="btn-cancel-delete" class="btn btn-ghost">
+            Cancelar
+          </button>
+          <button type="button" id="btn-confirm-delete" class="btn btn-danger">
+            Eliminar Muestra
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+    <script src="/app.js" defer></script>
+  </body>
+</html>
